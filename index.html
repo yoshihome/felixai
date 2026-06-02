@@ -35,7 +35,6 @@
             color: var(--primary-color);
         }
 
-        /* 🔑 API Key Configuration Panel CSS */
         #config-panel {
             background-color: #1a1a1c;
             padding: 12px 20px;
@@ -46,7 +45,8 @@
             font-size: 0.9rem;
         }
 
-        #config-panel input {
+        /* 🔐 CSS Secret: Masks text into password dots without triggering login autofill */
+        #api-key-input {
             flex: 1;
             padding: 8px 12px;
             border-radius: 6px;
@@ -54,9 +54,11 @@
             background-color: var(--chat-bg);
             color: var(--text-color);
             outline: none;
+            -webkit-text-security: disc; /* For Chrome, Safari, Edge */
+            text-security: disc;         /* Standard fallback */
         }
 
-        #config-panel input:focus {
+        #api-key-input:focus {
             border-color: var(--primary-color);
         }
 
@@ -205,7 +207,7 @@
 
     <div id="config-panel">
         <label for="api-key-input">Gemini API Key:</label>
-        <input type="password" id="api-key-input" placeholder="Paste your API key here to start chatting..." autocomplete="off">
+        <input type="text" id="api-key-input" placeholder="Paste your API key here to start chatting..." autocomplete="new-password">
     </div>
 
     <div id="chat-container">
@@ -236,14 +238,13 @@
         import { GoogleGenAI } from '@google/genai';
         
         let conversationHistory = [];
-        const systemInstructionText = "You are a friendly, witty, and deeply collaborative AI assistant. Avoid robotic, predictable templates (like 'Got it! I\\'ll do that'). Instead, talk like a supportive peer or coworker. Start your responses with a longer, casual, fluent introduction sentence or conversational preamble that organically transitions into the user's answer. Sprinkle a few of these exact emojis ONLY within that initial introductory sentence/thought: 29, 🐻‍❄️, 🧸, 🐜, 🐛, 🐞, 🪳. Keep all subsequent core explanation paragraphs, code blocks, or data completely clean and professional without any emojis.";
+        const systemInstructionText = "You are a friendly, witty, and deeply collaborative AI assistant. Avoid robotic, predictable templates (like 'Got it! I\\'ll do that'). Instead, talk like a supportive peer or coworker. Start your responses with a longer, casual, fluent introduction sentence or conversational preamble that organically transitions into the user's answer. Sprinkle a few of these exact emojis ONLY within that initial introductory sentence/thought: 🐻, 🐻‍❄️, 🧸, 🐜, 🐛, 🐞, 🪳. Keep all subsequent core explanation paragraphs, code blocks, or data completely clean and professional without any emojis.";
 
         const chatContainer = document.getElementById('chat-container');
         const userInput = document.getElementById('user-input');
         const sendBtn = document.getElementById('send-btn');
         const apiKeyInput = document.getElementById('api-key-input');
 
-        // Automatically load the key if they saved it in their own browser before
         if(localStorage.getItem('user_gemini_key')) {
             apiKeyInput.value = localStorage.getItem('user_gemini_key');
         }
@@ -253,7 +254,6 @@
         });
 
         window.sendMessage = async function() {
-            // 🔑 Pull the key dynamically from the input window
             const userKey = apiKeyInput.value.trim();
             const text = userInput.value.trim();
             
@@ -264,7 +264,6 @@
                 return;
             }
 
-            // Save the user's key locally to their personal device so they don't have to keep pasting it
             localStorage.setItem('user_gemini_key', userKey);
 
             appendMessage(text, 'user', false);
@@ -278,7 +277,6 @@
             conversationHistory.push({ role: 'user', parts: [{ text: text }] });
 
             try {
-                // Initialize the AI SDK using the custom user key provided
                 const ai = new GoogleGenAI({ apiKey: userKey });
                 
                 const response = await ai.models.generateContent({
