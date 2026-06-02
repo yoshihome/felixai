@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Gemini AI Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #131314;
+            --chat-bg: #1e1e20;
+            --text-color: #e3e3e3;
+            --primary-color: #a8c7fa;
+            --user-msg: #2b2a33;
+            --ai-msg: #1e1e20;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: var(--chat-bg);
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-bottom: 1px solid #333;
+            color: var(--primary-color);
+        }
+
+        /* 🔑 API Key Configuration Panel CSS */
+        #config-panel {
+            background-color: #1a1a1c;
+            padding: 12px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border-bottom: 1px solid #2d2d30;
+            font-size: 0.9rem;
+        }
+
+        #config-panel input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #5f6368;
+            background-color: var(--chat-bg);
+            color: var(--text-color);
+            outline: none;
+        }
+
+        #config-panel input:focus {
+            border-color: var(--primary-color);
+        }
+
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message-wrapper {
+            display: flex;
+            flex-direction: column;
+            max-width: 75%;
+        }
+
+        .user-wrapper {
+            align-self: flex-end;
+        }
+
+        .ai-wrapper {
+            align-self: flex-start;
+        }
+
+        .message {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            box-sizing: border-box;
+        }
+
+        .message p { margin: 10px 0; }
+        .message p:first-child { margin-top: 0; }
+        .message p:last-child { margin-bottom: 0; }
+        .message ul, .message ol { margin: 8px 0; padding-left: 20px; }
+        .message li { margin-bottom: 4px; }
+        .message code { background-color: #2d2d30; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+        .message pre { background-color: #2d2d30; padding: 10px; border-radius: 8px; overflow-x: auto; }
+        .message pre code { background-color: transparent; padding: 0; }
+
+        .user-message {
+            background-color: var(--user-msg);
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-message {
+            background-color: var(--ai-msg);
+            border-bottom-left-radius: 4px;
+            border: 1px solid #3c4043;
+        }
+
+        .message-toolbar {
+            margin-top: 4px;
+            padding-left: 6px;
+            display: flex;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: #9aa0a6;
+            font-size: 0.75rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: normal;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: #282a2d;
+            color: var(--text-color);
+            opacity: 1;
+        }
+
+        #input-container {
+            padding: 20px;
+            background-color: var(--bg-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 14px;
+            border-radius: 24px;
+            border: 1px solid #5f6368;
+            background-color: var(--chat-bg);
+            color: var(--text-color);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        #user-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        #send-btn {
+            padding: 0 24px;
+            background-color: var(--primary-color);
+            color: #042100;
+            border: none;
+            border-radius: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        #send-btn:hover {
+            opacity: 0.9;
+        }
+
+        #send-btn:disabled, #user-input:disabled {
+            background-color: #5f6368;
+            cursor: not-allowed;
+        }
+
+        .typing {
+            display: flex;
+            gap: 4px;
+            padding: 10px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            animation: blink 1.4s infinite both;
+        }
+        .dot:nth-child(2) { animation-delay: .2s; }
+        .dot:nth-child(3) { animation-delay: .4s; }
+        @keyframes blink {
+            0% { opacity: .2; }
+            20% { opacity: 1; }
+            100% { opacity: .2; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>Felix is cool AI ⁽ᵃⁿᵈ ˢᵒ ᶦˢ ˡᵉᵒ⁾</header>
+
+    <div id="config-panel">
+        <label for="api-key-input">Gemini API Key:</label>
+        <input type="password" id="api-key-input" placeholder="Paste your API key here to start chatting..." autocomplete="off">
+    </div>
+
+    <div id="chat-container">
+        <div class="message-wrapper ai-wrapper">
+            <div class="message ai-message">
+                <p>Hey there! I am practically Felix. What's on your mind today? Enter your API key above, and let's build something awesome. 🧸</p>
+            </div>
+            <div class="message-toolbar">
+                <button class="copy-btn" onclick="copyMessageText(this)">Copy text</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="input-container">
+        <input type="text" id="user-input" placeholder="Type a message..." autocomplete="off">
+        <button id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/genai": "https://esm.run/@google/genai"
+        }
+      }
+    </script>
+
+    <script type="module">
+        import { GoogleGenAI } from '@google/genai';
+        
+        let conversationHistory = [];
+        const systemInstructionText = "You are a friendly, witty, and deeply collaborative AI assistant. Avoid robotic, predictable templates (like 'Got it! I\\'ll do that'). Instead, talk like a supportive peer or coworker. Start your responses with a longer, casual, fluent introduction sentence or conversational preamble that organically transitions into the user's answer. Sprinkle a few of these exact emojis ONLY within that initial introductory sentence/thought: 29, 🐻‍❄️, 🧸, 🐜, 🐛, 🐞, 🪳. Keep all subsequent core explanation paragraphs, code blocks, or data completely clean and professional without any emojis.";
+
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const apiKeyInput = document.getElementById('api-key-input');
+
+        // Automatically load the key if they saved it in their own browser before
+        if(localStorage.getItem('user_gemini_key')) {
+            apiKeyInput.value = localStorage.getItem('user_gemini_key');
+        }
+
+        userInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        window.sendMessage = async function() {
+            // 🔑 Pull the key dynamically from the input window
+            const userKey = apiKeyInput.value.trim();
+            const text = userInput.value.trim();
+            
+            if (!text) return;
+            
+            if (!userKey) {
+                alert("Please enter a valid Gemini API Key in the top configuration bar first! 🐜");
+                return;
+            }
+
+            // Save the user's key locally to their personal device so they don't have to keep pasting it
+            localStorage.setItem('user_gemini_key', userKey);
+
+            appendMessage(text, 'user', false);
+            userInput.value = '';
+            
+            const typingId = appendTypingIndicator();
+            
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+
+            conversationHistory.push({ role: 'user', parts: [{ text: text }] });
+
+            try {
+                // Initialize the AI SDK using the custom user key provided
+                const ai = new GoogleGenAI({ apiKey: userKey });
+                
+                const response = await ai.models.generateContent({
+                    model: 'gemini-2.5-flash',
+                    contents: conversationHistory,
+                    config: {
+                        systemInstruction: systemInstructionText,
+                        safetySettings: [
+                            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+                            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+                            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+                        ]
+                    }
+                });
+                
+                document.getElementById(typingId).remove();
+
+                if (response && response.text) {
+                    conversationHistory.push({ role: 'model', parts: [{ text: response.text }] });
+                    appendMessage(response.text, 'ai', true);
+                } else {
+                    appendMessage("Received an unexpected empty response from the server.", 'ai', false);
+                }
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById(typingId).remove();
+                appendMessage("Error: Failed to fetch response. Make sure your API key is correct and active! 🪳", 'ai', false);
+            } finally {
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        function appendMessage(text, type, isMarkdown = false) {
+            const wrapper = document.createElement('div');
+            wrapper.classList.add('message-wrapper', `${type}-wrapper`);
+
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', `${type}-message`);
+            
+            if (isMarkdown && typeof marked !== 'undefined') {
+                messageDiv.innerHTML = marked.parse(text);
+            } else {
+                messageDiv.innerText = text;
+            }
+            
+            wrapper.appendChild(messageDiv);
+
+            if (type === 'ai') {
+                const toolbar = document.createElement('div');
+                toolbar.classList.add('message-toolbar');
+                toolbar.innerHTML = `<button class="copy-btn" onclick="copyMessageText(this)">Copy text</button>`;
+                wrapper.appendChild(toolbar);
+            }
+
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function appendTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const wrapper = document.createElement('div');
+            wrapper.id = id;
+            wrapper.classList.add('message-wrapper', 'ai-wrapper');
+
+            const indicatorDiv = document.createElement('div');
+            indicatorDiv.classList.add('message', 'ai-message', 'typing');
+            indicatorDiv.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            
+            wrapper.appendChild(indicatorDiv);
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return id;
+        }
+
+        window.copyMessageText = function(buttonElement) {
+            const wrapper = buttonElement.closest('.message-wrapper');
+            const messageBubble = wrapper.querySelector('.message');
+            const textToCopy = messageBubble.innerText;
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                buttonElement.innerText = "Copied! ✓";
+                buttonElement.style.color = "#a8c7fa";
+                
+                setTimeout(() => {
+                    buttonElement.innerText = "Copy text";
+                    buttonElement.style.color = "#9aa0a6";
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+    </script>
+</body>
+</html>
